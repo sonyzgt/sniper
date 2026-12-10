@@ -1,0 +1,231 @@
+/* Gaya bersama semua halaman: glassmorphism — panel tembus pandang + blur di atas latar gradien bercahaya.
+   Aturan dasar dibungkus :where() supaya varian tombol di tiap halaman (.all, .go, .sell, …) selalu menang. */
+:root {
+  --bg-base: #05060d;
+  /* --bg dipakai sebagai "sumur" gelap untuk input, log, chip di dalam panel kaca */
+  --bg: rgb(4 6 14 / .5);
+  --panel: rgb(255 255 255 / .04); --panel2: rgb(255 255 255 / .025);
+  --raise: rgb(255 255 255 / .07); --hover: rgb(255 255 255 / .13);
+  --line: rgb(255 255 255 / .09); --line2: rgb(255 255 255 / .16);
+  --text: #eef0fa; --muted: #9aa3c0;
+  --accent: #8ea2ff; --accent2: #c08bff; --new: #3ddc97; --warn: #ffbe5c; --err: #ff6b7d;
+  --radius: 14px;
+  /* blur tipis + saturasi tinggi = kaca bening: warna latar tetap tembus, hanya detailnya yang buram */
+  --blur: blur(14px) saturate(190%) brightness(1.08);
+  /* kilap kaca: garis terang di tepi atas-kiri, pantulan redup di bawah-kanan, cahaya lembut di dalam */
+  --glass-edge: inset 1px 1px 0 rgb(255 255 255 / .28), inset -1px -1px 0 rgb(255 255 255 / .06),
+    inset 0 0 28px rgb(255 255 255 / .045), inset 0 -18px 40px -24px rgb(160 180 255 / .18);
+  /* pinggiran kaca bergradasi: dipakai sebagai lapisan border-box di belakang isian padding-box */
+  --glass-rim: linear-gradient(135deg, rgb(255 255 255 / .55), rgb(255 255 255 / .08) 38%, rgb(255 255 255 / .04) 62%, rgb(200 180 255 / .35)) border-box;
+  --glass-sheen: radial-gradient(120% 70% at 0% 0%, rgb(255 255 255 / .13), transparent 46%) padding-box;
+  --shadow: 0 20px 60px rgb(0 0 0 / .45), 0 2px 10px rgb(0 0 0 / .3);
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg-base); }
+body {
+  margin: 0; color: var(--text); font: 14.5px/1.5 var(--font); -webkit-font-smoothing: antialiased;
+  background: transparent; position: relative;
+}
+
+/* latar: tiga bola cahaya yang bergeser pelan + vignette, diam di tempat saat scroll */
+body::before, body::after { content: ''; position: fixed; inset: -20vmax; z-index: -1; pointer-events: none; }
+body::before {
+  background:
+    radial-gradient(38vmax 38vmax at 18% 22%, rgb(124 92 255 / .5), transparent 62%),
+    radial-gradient(34vmax 34vmax at 82% 18%, rgb(34 211 238 / .34), transparent 62%),
+    radial-gradient(40vmax 40vmax at 70% 88%, rgb(236 72 153 / .32), transparent 62%),
+    radial-gradient(30vmax 30vmax at 12% 92%, rgb(61 220 151 / .22), transparent 62%),
+    radial-gradient(26vmax 26vmax at 50% 50%, rgb(90 120 255 / .18), transparent 62%);
+  filter: blur(10px);
+  animation: drift 28s ease-in-out infinite alternate;
+}
+body::after {
+  inset: 0;
+  background:
+    linear-gradient(rgb(255 255 255 / .022) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgb(255 255 255 / .022) 1px, transparent 1px) 0 0 / 44px 44px,
+    radial-gradient(120% 90% at 50% 0%, transparent 45%, rgb(0 0 0 / .42));
+  -webkit-mask-image: radial-gradient(90% 70% at 50% 30%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(90% 70% at 50% 30%, #000 30%, transparent 100%);
+}
+/* gelembung kaca melayang di latar: tiap gelembung = kilau kecil + cincin tipis bercahaya.
+   Di belakang panel ikut terbiaskan oleh backdrop-filter, jadi panelnya terasa seperti kaca. */
+html::after {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  --b: radial-gradient(circle at 32% 28%, rgb(255 255 255 / .7) 0 3%, rgb(255 255 255 / .16) 12%, transparent 30%),
+       radial-gradient(circle, rgb(255 255 255 / .03) 0 58%, rgb(255 255 255 / .1) 64%, rgb(190 205 255 / .42) 69.5%, transparent 71%);
+  background: var(--b), var(--b), var(--b), var(--b), var(--b);
+  background-repeat: no-repeat;
+  background-size: 220px 220px, 220px 220px, 120px 120px, 120px 120px, 300px 300px, 300px 300px, 80px 80px, 80px 80px, 160px 160px, 160px 160px;
+  background-position: 8% 30%, 8% 30%, 88% 14%, 88% 14%, 92% 78%, 92% 78%, 40% 88%, 40% 88%, 58% 8%, 58% 8%;
+  animation: bubbles 22s ease-in-out infinite alternate;
+}
+@keyframes bubbles {
+  to { background-position: 11% 24%, 11% 24%, 84% 20%, 84% 20%, 89% 70%, 89% 70%, 44% 80%, 44% 80%, 54% 14%, 54% 14%; }
+}
+@keyframes drift {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(3vmax, -2vmax, 0) rotate(8deg) scale(1.06); }
+  100% { transform: translate3d(-3vmax, 2vmax, 0) rotate(-6deg) scale(1); }
+}
+
+::selection { background: rgb(142 162 255 / .35); }
+:where(a) { color: var(--accent); text-decoration: none; }
+:where(a:hover) { text-decoration: underline; }
+code { font-family: var(--mono); font-size: .92em; }
+
+/* scrollbar tipis */
+* { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .18) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgb(255 255 255 / .18); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+
+/* ---------- permukaan kaca ---------- */
+/* Panel besar dapat blur sungguhan; kartu di dalamnya cukup tembus pandang supaya tetap ringan. */
+:is(.col, .panel) {
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: var(--glass-edge), var(--shadow);
+  border-color: transparent !important;
+  background: var(--glass-sheen), linear-gradient(160deg, rgb(255 255 255 / .06), rgb(255 255 255 / .012)) padding-box, var(--glass-rim) !important;
+}
+
+/* ---------- header ---------- */
+header {
+  position: sticky; top: 12px; z-index: 30; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  margin: 12px 20px 0; padding: 9px 12px 9px 16px; border-radius: 18px;
+  border: 1px solid transparent;
+  background: var(--glass-sheen), linear-gradient(135deg, rgb(255 255 255 / .08), rgb(255 255 255 / .02)) padding-box, var(--glass-rim);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: var(--glass-edge), 0 10px 40px rgb(0 0 0 / .3);
+}
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 800; font-size: 16.5px; letter-spacing: -.01em; }
+.brand:hover { text-decoration: none; }
+.brand-mark {
+  width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; flex: none;
+  background: linear-gradient(135deg, var(--accent), var(--accent2) 55%, #ff8ac6); color: #0b0d18; font-size: 15px; font-weight: 900;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 6px 20px rgb(142 120 255 / .5);
+}
+header nav { display: flex; gap: 2px; padding: 3px; background: rgb(0 0 0 / .22); border: 1px solid var(--line); border-radius: 12px; }
+header nav a { padding: 5px 13px; border-radius: 9px; color: var(--muted); font-size: 13.5px; font-weight: 500; transition: color .15s, background .15s, box-shadow .15s; }
+header nav a:hover { color: var(--text); text-decoration: none; background: rgb(255 255 255 / .05); }
+header nav a.active { color: var(--text); background: rgb(255 255 255 / .12); box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 2px 8px rgb(0 0 0 / .25); }
+header .actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* ---------- tombol & input ---------- */
+:where(button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--raise); color: var(--text); border: 1px solid var(--line2); border-radius: 10px;
+  padding: 7px 12px; font: inherit; font-size: 13px; font-weight: 500; line-height: 1.3; cursor: pointer;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / .18), inset 0 -8px 16px -10px rgb(255 255 255 / .12);
+  transition: background .15s, border-color .15s, color .15s, filter .15s, transform .1s, box-shadow .15s;
+}
+:where(button:hover:not(:disabled)) { background: var(--hover); border-color: rgb(255 255 255 / .26); }
+:where(button:active:not(:disabled)) { transform: scale(.97); }
+:where(button:disabled) { opacity: .45; cursor: not-allowed; }
+:where(button.on) { border-color: rgb(61 220 151 / .5); color: var(--new); background: rgb(61 220 151 / .12); box-shadow: inset 0 1px 0 rgb(255 255 255 / .07), 0 0 18px rgb(61 220 151 / .15); }
+:where(input, select, textarea) { font: inherit; color: var(--text); }
+:where(input[type=checkbox], input[type=radio]) { accent-color: var(--accent); }
+:where(button, a, input, select, textarea, label):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* tombol aksi utama: isi warna solid dengan pendar */
+:is(.all, .go) { box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 6px 22px -6px rgb(61 220 151 / .7); }
+.lm-go { box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 6px 22px -6px rgb(142 162 255 / .8); }
+.sl-go { box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 6px 22px -6px rgb(255 107 125 / .8); }
+
+/* ---------- menu wallet ---------- */
+.wallet { position: relative; }
+#walletBtn { font-family: var(--mono); font-size: 12.5px; }
+.wallet-menu {
+  position: absolute; right: 0; top: calc(100% + 10px); z-index: 40; min-width: 260px; padding: 6px;
+  display: flex; flex-direction: column; gap: 2px;
+  border: 1px solid transparent; border-radius: 14px;
+  background: var(--glass-sheen), linear-gradient(160deg, rgb(40 44 74 / .55), rgb(20 22 40 / .55)) padding-box, var(--glass-rim);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  box-shadow: var(--glass-edge), var(--shadow);
+  animation: pop .14s ease-out;
+}
+.wallet-menu[hidden] { display: none; }
+.wallet-menu button { justify-content: flex-start; text-align: left; border-color: transparent; background: transparent; box-shadow: none; padding: 8px 10px; }
+.wallet-menu button:hover:not(:disabled) { background: rgb(255 255 255 / .08); border-color: transparent; }
+.wallet-label { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 6px 10px 0; }
+.wallet-addr { font-size: 11.5px; color: var(--muted); padding: 3px 10px 8px; overflow-wrap: anywhere; font-family: var(--mono); border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.wallet-key { font-size: 12px; padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; max-width: 300px; }
+.wallet-key[hidden] { display: none; }
+.wallet-key code { overflow-wrap: anywhere; user-select: all; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px; }
+.wallet-key .warn { color: var(--warn); }
+.wallet-menu .danger { color: var(--err); }
+
+/* ---------- modal (launch, sell all, change wallet) ---------- */
+.lm-backdrop, .sl-backdrop, .mg-backdrop {
+  background: rgb(3 4 10 / .45) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(140%); backdrop-filter: blur(10px) saturate(140%);
+  animation: fade .15s ease-out;
+}
+.lm, .sl, .mg {
+  background: var(--glass-sheen), linear-gradient(160deg, rgb(40 44 74 / .45), rgb(18 20 36 / .5)) padding-box, var(--glass-rim) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(190%); backdrop-filter: blur(20px) saturate(190%);
+  border-color: transparent !important; border-radius: 20px !important;
+  box-shadow: var(--glass-edge), 0 30px 80px rgb(0 0 0 / .55);
+  animation: pop .18s cubic-bezier(.2, .9, .3, 1.2);
+}
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+
+/* ---------- umum ---------- */
+.muted { color: var(--muted); }
+.empty { color: var(--muted); text-align: center; border: 1px dashed var(--line2); border-radius: var(--radius); background: rgb(255 255 255 / .02); }
+.skeleton { border-radius: 10px; background: linear-gradient(90deg, var(--panel2) 0%, var(--hover) 50%, var(--panel2) 100%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* browser tanpa backdrop-filter: pakai panel gelap pekat supaya teks tetap terbaca */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  header, .wallet-menu, .lm, .sl, .mg, :is(.col, .panel) { background: rgb(18 20 34 / .94) !important; }
+}
+
+@media (max-width: 860px) {
+  header { margin: 10px 12px 0; top: 10px; padding: 10px 12px; gap: 10px; }
+  header .actions { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* kartu di dalam panel: gelembung kaca kecil — pantulan di pojok kiri atas + tepi terang, tanpa blur sendiri supaya ringan */
+:is(.card:not(.fresh), .row, .w:not(.picked), .tok:not(.top1)) {
+  background: radial-gradient(90% 120% at 0% 0%, rgb(255 255 255 / .09), transparent 55%), rgb(255 255 255 / .028) !important;
+  border-color: rgb(255 255 255 / .12) !important;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / .16), inset 0 -10px 24px -18px rgb(170 190 255 / .3), 0 6px 18px -10px rgb(0 0 0 / .5) !important;
+}
+:is(.card:not(.fresh), .row, .w:not(.picked), .tok:not(.top1)):hover { border-color: rgb(255 255 255 / .22) !important; }
+
+/* ---------- liquid glass (Chromium: liquid-glass.js memasang filter biasan per permukaan) ---------- */
+/* Hampir tanpa warna & blur: yang membuatnya terasa kaca adalah biasan di tepi + kilap tepi tebal. */
+:root {
+  --liquid-rim: inset 0 0 0 1px rgb(255 255 255 / .1),
+    inset 2px 2px 1px -1px rgb(255 255 255 / .75), inset -2px -2px 1px -1px rgb(255 255 255 / .35),
+    inset 0 0 18px rgb(255 255 255 / .07), inset 0 -24px 40px -30px rgb(255 255 255 / .22);
+}
+.liquid-on :is(.col, .panel).liquid, .liquid-on header.liquid {
+  background: radial-gradient(140% 90% at 0% 0%, rgb(255 255 255 / .1), transparent 40%) padding-box,
+    rgb(255 255 255 / .02) padding-box, var(--glass-rim) !important;
+  box-shadow: var(--liquid-rim), 0 18px 50px rgb(0 0 0 / .35) !important;
+}
+.liquid-on :is(.lm, .sl, .mg).liquid, .liquid-on .wallet-menu.liquid {
+  background: radial-gradient(140% 90% at 0% 0%, rgb(255 255 255 / .1), transparent 40%) padding-box,
+    rgb(14 16 30 / .32) padding-box, var(--glass-rim) !important;
+  box-shadow: var(--liquid-rim), 0 30px 80px rgb(0 0 0 / .5) !important;
+}
+/* tombol: pil kaca cair dengan kilap atas tebal */
+/* specificity 0 lewat :where supaya varian tombol tiap halaman (.all, .go, .on, …) tetap menang */
+:where(.liquid-on button:not(.on)) {
+  background: linear-gradient(180deg, rgb(255 255 255 / .12), rgb(255 255 255 / .03));
+  box-shadow: inset 1.5px 1.5px 1px -1px rgb(255 255 255 / .7), inset -1.5px -1.5px 1px -1px rgb(255 255 255 / .25),
+    inset 0 -6px 12px -8px rgb(255 255 255 / .25), 0 4px 12px -6px rgb(0 0 0 / .5);
+}
+.liquid-on header nav a.active {
+  background: linear-gradient(180deg, rgb(255 255 255 / .18), rgb(255 255 255 / .05));
+  box-shadow: inset 1.5px 1.5px 1px -1px rgb(255 255 255 / .75), inset -1px -1px 1px -1px rgb(255 255 255 / .3), 0 3px 10px rgb(0 0 0 / .3);
+}

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Sony · Wallet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/base.css">
+<style>
+
+
+
+  .intro { padding: 18px 24px 0; color: var(--muted); font-size: 13.5px; max-width: 1100px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; padding: 16px 20px 40px; align-items: start; }
+  .panel { background: var(--panel2); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+  .panel-head { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .panel-head h2 { margin: 0; font-size: 16px; }
+  .panel-head .tools { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .totals { display: grid; grid-template-columns: repeat(5, 1fr); background: rgb(0 0 0 / .14); border-bottom: 1px solid var(--line); }
+  .totals > div { padding: 12px 18px; }
+  .totals > div + div { border-left: 1px solid var(--line); }
+  .totals .k { color: var(--muted); font-size: 11.5px; }
+  .totals .v { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .totals .v.pos { color: var(--new); }
+
+  .list { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .w { background: rgb(255 255 255 / .045); border: 1px solid var(--line); border-radius: 14px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .05); padding: 10px 12px; transition: border-color .15s, opacity .15s, background .15s; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; }
+  .w.dim { opacity: .55; }
+  .w:hover { border-color: var(--line2); background: rgb(255 255 255 / .07); }
+  .w.dim:hover { opacity: .85; }
+  .w.picked { border-color: var(--accent); background: rgb(142 162 255 / .1); box-shadow: 0 0 0 3px rgb(142 162 255 / .12); }
+  .w input[type=checkbox] { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--accent); }
+  .w .addr { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+  .w .tag { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; padding: 1px 6px; border-radius: 5px; margin-left: 6px; vertical-align: 1px; font-family: system-ui, sans-serif; }
+  .w .tag.active { background: #3ddc9726; color: var(--new); }
+  .w .tag.funds { background: #ffb54726; color: var(--warn); }
+  .w .sub { color: var(--muted); font-size: 12px; }
+  .w .sub a { margin-left: 8px; }
+  .w .bal { text-align: right; font-variant-numeric: tabular-nums; font-size: 13.5px; white-space: nowrap; }
+  .w .bal .zero { color: var(--muted); }
+  .w .bal .fee { color: var(--new); font-size: 12px; }
+  .w .use { margin-top: 6px; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 999px; color: #e0e6ff;
+    background: linear-gradient(135deg, rgb(142 162 255 / .22), rgb(192 139 255 / .14)); border-color: rgb(142 162 255 / .45); }
+  .w .use:hover:not(:disabled) { background: linear-gradient(135deg, rgb(142 162 255 / .34), rgb(192 139 255 / .24)); border-color: rgb(142 162 255 / .7); }
+  .w .use-err { color: var(--err); font-size: 11.5px; white-space: normal; max-width: 220px; margin-left: auto; margin-top: 4px; }
+  .w .tokens { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
+  .chip .sym { color: var(--warn); font-weight: 600; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  .warn { color: var(--warn); font-size: 12px; }
+  .empty { color: var(--muted); text-align: center; padding: 28px 14px; border: 1px dashed var(--line); border-radius: 11px; font-size: 14px; }
+  .empty.err { color: var(--err); }
+
+  .send { position: sticky; top: 84px; }
+  .send-body { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .send label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+  .send input[type=text] { background: var(--bg); color: var(--text); border: 1px solid var(--line2); border-radius: 11px; padding: 10px 11px; font: 13px var(--mono); width: 100%; transition: border-color .15s, box-shadow .15s; }
+  .send input[type=text]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgb(142 162 255 / .16); }
+  .send input[type=text].bad { border-color: var(--err); }
+  .dest-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+  .dest-tools button { font-size: 12px; padding: 4px 8px; }
+  .opts { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+  .opts label, .sure { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+  .opts input, .sure input { margin-top: 4px; accent-color: var(--accent); }
+  .opts .muted { display: block; font-size: 11.5px; }
+  .sure { font-size: 13px; }
+  .go { background: linear-gradient(135deg, var(--new), #2ec4b6); color: #06120d; border-color: transparent; font-weight: 700; padding: 10px 14px; font-size: 14px; }
+  .go:hover:not(:disabled) { filter: brightness(1.1); border-color: transparent; }
+  .log { margin: 0; padding-left: 0; list-style: none; font-size: 12.5px; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; max-height: 340px; overflow-y: auto; }
+  .log:empty { display: none; }
+  .log .ok { color: var(--new); }
+  .log .err { color: var(--err); }
+  .log .head { color: var(--text); font-weight: 600; margin-top: 4px; }
+
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 12px 12px 32px; }
+    .send { position: static; }
+    .intro { padding: 14px 16px 0; }
+    .totals { grid-template-columns: 1fr 1fr; }
+    .totals > div:nth-child(3) { border-left: 0; }
+    .totals > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  }
+  @media (max-width: 560px) {
+    .w { grid-template-columns: auto minmax(0, 1fr); }
+    .w .bal { grid-column: 2; text-align: left; }
+  }
+  .sol-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 14px 18px 4px; margin-top: 6px; border-top: 1px solid var(--line); }
+  .sol-head h2 { margin: 0; font-size: 16px; }
+  .sol-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .sol-row > div:first-child { flex: 1; min-width: 0; }
+  .sol-acts { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .sol-send { flex-basis: 100%; display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+  .sol-send[hidden] { display: none; }
+  .sol-send input { background: var(--bg); color: var(--text); border: 1px solid var(--line2); border-radius: 11px; padding: 9px 11px; font: 13px var(--mono); width: 100%; }
+  .sol-send input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgb(142 162 255 / .18); }
+  .sol-send-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  .sol-send .go-sol { margin: 0; flex: none; }
+  .sol-log { margin: 0; padding: 0 0 0 18px; font-size: 12.5px; color: var(--muted); }
+  .sol-log:empty { display: none; }
+  .sol-log .ok { color: var(--new); }
+  .sol-log .err { color: var(--err); }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><span class="brand-mark">S</span>Agent Sony</a>
+  <nav>
+    <a href="/">Monitor</a>
+    <a href="/claim">Claim fee</a>
+    <a href="/wallets" class="active">Cek wallet</a>
+    <a href="/tokens">Token saya</a>
+  </nav>
+  <div class="actions">
+    <button id="reload">↻ Muat ulang</button>
+    <div class="wallet">
+      <button id="walletBtn">👛 Memuat wallet…</button>
+      <div class="wallet-menu" id="walletMenu" hidden>
+        <div class="wallet-label">Wallet web (dipegang server)</div>
+        <div class="wallet-addr" id="walletAddr"></div>
+        <button data-wallet="copy">📋 Salin alamat (untuk isi saldo)</button>
+        <button data-wallet="change">🔁 Change wallet</button>
+        <button data-wallet="export" class="danger">🔑 Tampilkan private key</button>
+        <div class="wallet-key" id="walletKey" hidden></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<p class="intro">Semua wallet yang pernah dibuat web ini, termasuk yang sudah ditinggal setelah change wallet. Saldo ETH (Robinhood Chain), HYPE (Elysium), BNB (BNB Smart Chain), token yang masih dipegang, dan fee creator yang belum di-claim. Token yang di-launch wallet lama tetap mengirim fee ke wallet itu.</p>
+
+<div class="layout">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Wallet</h2>
+      <span class="muted" id="count"></span>
+      <div class="tools">
+        <button id="pickFunds">Pilih yang ada saldo</button>
+        <button id="pickNone">Kosongkan pilihan</button>
+      </div>
+    </div>
+    <div class="totals">
+      <div><div class="k">Total ETH</div><div class="v" id="totEth">–</div></div>
+      <div><div class="k">Total HYPE</div><div class="v" id="totHype">–</div></div>
+      <div><div class="k">Total BNB</div><div class="v" id="totBnb">–</div></div>
+      <div><div class="k">Fee belum di-claim</div><div class="v pos" id="totFee">–</div></div>
+      <div><div class="k">Wallet ada saldo</div><div class="v" id="totFunds">–</div></div>
+    </div>
+    <div class="list" id="list"><div class="muted">Memuat… (cek saldo, token &amp; fee tiap wallet)</div></div>
+    <div class="sol-head">
+      <h2>Wallet Solana</h2>
+      <span class="muted">Wallet perantara bridge Elysium ⇄ Solana · <span id="solCount"></span></span>
+    </div>
+    <div class="list" id="solList"><div class="muted">Memuat…</div></div>
+  </section>
+
+  <aside class="panel send">
+    <div class="panel-head"><h2>📤 Kirim massal</h2></div>
+    <div class="send-body">
+      <div class="muted" id="picked">Belum ada wallet dipilih.</div>
+      <label class="field">Kirim ke alamat
+        <input type="text" id="dest" placeholder="0x…" spellcheck="false" autocomplete="off">
+      </label>
+      <div class="dest-tools">
+        <button id="useActive">Pakai wallet aktif</button>
+      </div>
+      <div class="opts">
+        <label><input type="checkbox" id="optFees" checked><span>Claim fee creator dulu<span class="muted">Montra langsung ke tujuan, Pons di-sweep &amp; claim lalu ikut terkirim, tax Flap di-dispatch lalu ikut terkirim</span></span></label>
+        <label><input type="checkbox" id="optTokens" checked><span>Token yang dipegang<span class="muted">Token hasil launch / dev buy, dikirim semua</span></span></label>
+        <label><input type="checkbox" id="optNative" checked><span>Seluruh ETH, HYPE &amp; BNB<span class="muted">Disisakan secukupnya untuk gas</span></span></label>
+      </div>
+      <label class="sure"><input type="checkbox" id="sure"><span>Saya sudah cek alamat tujuan. Transaksi tidak bisa dibatalkan.</span></label>
+      <button class="go" id="go" disabled>Kirim</button>
+      <ol class="log" id="log"></ol>
+    </div>
+  </aside>
+</div>
+
+<script type="module" src="/wallets.js"></script>
+</body>
+</html>

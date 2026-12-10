@@ -1,0 +1,19 @@
+{
+  "name": "sniptwit",
+  "version": "1.0.0",
+  "description": "Pantau follower baru sebuah akun X/Twitter lewat dashboard web",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=21.7"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.99.0",
+    "sharp": "^0.35.6",
+    "viem": "^2.58.8"
+  }
+}

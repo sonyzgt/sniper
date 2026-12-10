@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Sony · Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/base.css">
+<style>
+
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; }
+
+  .toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px 20px 0; }
+  .toolbar .toggles { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  .search { position: relative; display: flex; align-items: center; flex: 0 1 300px; min-width: 200px; }
+  .search svg { position: absolute; left: 10px; width: 15px; height: 15px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+  .search input { width: 100%; background: rgb(255 255 255 / .06); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 1px solid var(--line2); border-radius: 11px; padding: 7px 10px 7px 32px; font-size: 13px; transition: border-color .15s, background .15s; }
+  .search input:focus { outline: none; border-color: var(--accent); background: rgb(255 255 255 / .09); box-shadow: 0 0 0 4px rgb(142 162 255 / .18); }
+  .statusline { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; background: rgb(255 255 255 / .06); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 1px solid var(--line2); border-radius: 999px; padding: 6px 13px 6px 11px; box-shadow: var(--glass-edge); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--new); flex: none; box-shadow: 0 0 0 3px #3ddc9726; }
+  .dot.busy { background: var(--warn); animation: pulse 1s infinite; }
+  .dot.err { background: var(--err); }
+  @keyframes pulse { 50% { opacity: .3; } }
+
+  .stage { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 470px); gap: 14px; padding: 14px 20px 20px; }
+  .columns { min-height: 0; display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .who .kw { color: var(--muted); font-size: 12.5px; }
+  .kw-box { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+  .kw-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .kw-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 9px; font-size: 12px; font-weight: 600; border-radius: 999px;
+    color: #e0e6ff; background: rgb(142 162 255 / .16); border: 1px solid rgb(142 162 255 / .35); }
+  .kw-chip button { padding: 0 6px; font-size: 11px; line-height: 16px; border-radius: 999px; border-color: transparent !important; background: transparent !important; box-shadow: none !important; color: var(--muted); }
+  .kw-chip button:hover:not(:disabled) { color: var(--err); }
+  .kw-add { display: flex; gap: 6px; max-width: 340px; }
+  .kw-add input { flex: 1; min-width: 0; padding: 5px 10px; font-size: 12.5px; border-radius: 10px; }
+  .kw-add button { padding: 5px 12px; font-size: 12.5px; font-weight: 700; border-radius: 10px; }
+  .kw-msg { font-size: 11.5px; color: var(--muted); }
+  .kw-msg.err { color: var(--err); }
+  .la-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .launch-all { font-weight: 800; padding: 8px 16px; border-radius: 12px; color: #0b0d18;
+    background: linear-gradient(135deg, #3ddc97, #8ea2ff 60%, #c08bff) !important; border-color: transparent !important;
+    box-shadow: inset 1.5px 1.5px 1px -1px rgb(255 255 255 / .8), 0 8px 26px -8px rgb(61 220 151 / .8) !important; }
+  .launch-all:hover:not(:disabled) { filter: brightness(1.1); }
+  .launch-all.confirm { background: linear-gradient(135deg, #ffbe5c, #ff6b7d) !important; box-shadow: 0 0 0 4px rgb(255 190 92 / .2), 0 8px 26px -8px rgb(255 107 125 / .8) !important; animation: pulse 1s infinite; }
+  .launch-all.stop { background: rgb(255 107 125 / .2) !important; color: var(--err); border-color: rgb(255 107 125 / .5) !important; box-shadow: none !important; }
+  .la-order { padding: 7px 11px; font-size: 12.5px; font-weight: 600; border-radius: 12px; }
+  .la-order.newest { border-color: rgb(142 162 255 / .6) !important; color: #e0e6ff; background: rgb(142 162 255 / .18) !important; }
+  .la-info { font-size: 12px; color: var(--muted); flex: 1; min-width: 160px; }
+  .la-info b { color: var(--text); }
+  .la-prog { height: 5px; border-radius: 999px; background: rgb(255 255 255 / .08); margin-top: 10px; overflow: hidden; }
+  .la-prog[hidden] { display: none; }
+  .la-fill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #3ddc97, #8ea2ff, #c08bff); box-shadow: 0 0 12px rgb(142 162 255 / .7); transition: width .4s; }
+  .mark { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+  .mark.launched { background: rgb(142 162 255 / .2); color: #c9d2ff; }
+  .mark.posted { background: rgb(255 107 125 / .15); color: var(--err); }
+  .mark.nosite { background: rgb(255 255 255 / .07); color: var(--muted); }
+  .card.current { border-color: rgb(255 190 92 / .7) !important; box-shadow: 0 0 0 3px rgb(255 190 92 / .15), 0 8px 30px -10px rgb(255 190 92 / .6) !important; }
+  .col { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--panel2); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+  .colhead { padding: 14px 16px 12px; background: linear-gradient(180deg, rgb(255 255 255 / .06), transparent); border-bottom: 1px solid var(--line); }
+  .who { display: flex; align-items: center; gap: 12px; }
+  .who img { width: 44px; height: 44px; border-radius: 50%; background: var(--line); flex: none; box-shadow: 0 0 0 2px rgb(255 255 255 / .2), 0 4px 14px rgb(0 0 0 / .35); }
+  .who .n { font-weight: 700; font-size: 16px; }
+  .who a { color: var(--accent); text-decoration: none; font-size: 13px; }
+  .who .sub { color: var(--muted); font-size: 12.5px; }
+  .who .live { margin-left: auto; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; color: var(--new); display: flex; align-items: center; gap: 6px; background: #3ddc9714; border: 1px solid #3ddc9733; padding: 3px 9px; border-radius: 999px; }
+  .who .live .dot { animation: pulse 2s infinite; }
+  .who .live.err { color: var(--err); background: #ff6b6b14; border-color: #ff6b6b33; }
+  .who .live.err .dot { background: var(--err); box-shadow: 0 0 0 3px #ff6b6b26; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .stat { background: rgb(0 0 0 / .18); border: 1px solid var(--line); border-radius: 12px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .04); padding: 7px 10px; min-width: 0; }
+  .stat .k { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat .v { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .error { color: var(--err); font-size: 12.5px; margin-top: 8px; }
+
+  .list { flex: 1; overflow-y: auto; padding: 12px 12px 24px; display: flex; flex-direction: column; gap: 8px; }
+  .card { display: flex; gap: 12px; background: rgb(255 255 255 / .045); border: 1px solid var(--line); border-radius: 14px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .05); padding: 12px 14px; animation: enter .35s ease-out; transition: border-color .15s, background .15s; }
+  .card:hover { border-color: var(--line2); background: rgb(255 255 255 / .08); }
+  .card.fresh { border-color: rgb(61 220 151 / .6); background: linear-gradient(135deg, rgb(61 220 151 / .1), rgb(255 255 255 / .04)); box-shadow: 0 0 0 3px rgb(61 220 151 / .1), 0 8px 30px -10px rgb(61 220 151 / .45); }
+  @keyframes enter { from { opacity: 0; transform: translateY(-6px); } }
+  .card img { width: 44px; height: 44px; border-radius: 50%; flex: none; background: var(--line); }
+  .card .body { min-width: 0; flex: 1; }
+  .card .top { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .card .name { font-weight: 600; overflow-wrap: anywhere; }
+  .card a { color: var(--accent); text-decoration: none; font-size: 14px; }
+  .card a:hover { text-decoration: underline; }
+  .card .when { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .card .desc { color: #cdd2e4; font-size: 13.5px; margin: 4px 0; overflow-wrap: anywhere; }
+  .card .meta { color: var(--muted); font-size: 12px; display: flex; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+  .badge { font-size: 11px; font-weight: 700; letter-spacing: .03em; padding: 1px 7px; border-radius: 999px; background: #3ddc9722; color: var(--new); }
+  .card .foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .ticker { font-size: 12px; font-weight: 700; color: var(--warn); background: #ffb54718; padding: 2px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+  .card .btns { margin-left: auto; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+  .card .btns .launch-btn { margin-left: 0; }
+  .agent-launch-btn { font-weight: 700; padding: 6px 12px; color: #0b0d18; border-color: transparent !important;
+    background: linear-gradient(135deg, #3ddc97, #8ea2ff) !important; box-shadow: inset 1.5px 1.5px 1px -1px rgb(255 255 255 / .7), 0 6px 18px -8px rgb(61 220 151 / .8) !important; }
+  .agent-launch-btn:hover:not(:disabled) { filter: brightness(1.1); }
+  .agent-launch-btn.sent { background: rgb(61 220 151 / .18) !important; color: var(--new); box-shadow: none !important; }
+  .agent-launch-err { color: var(--err); font-size: 11.5px; text-align: right; max-width: 230px; }
+  .launch-btn { margin-left: auto; background: linear-gradient(135deg, rgb(142 162 255 / .25), rgb(192 139 255 / .18)); border-color: rgb(142 162 255 / .45); color: #e0e6ff; font-weight: 600; padding: 6px 12px; }
+  .launch-btn:hover { background: linear-gradient(135deg, rgb(142 162 255 / .35), rgb(192 139 255 / .28)); box-shadow: 0 6px 20px -6px rgb(142 162 255 / .6); }
+
+  .lm-backdrop { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; padding: 16px; z-index: 50; }
+  .lm-backdrop[hidden] { display: none; }
+  .lm { width: min(440px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .lm-head { display: flex; gap: 12px; align-items: center; }
+  .lm-head img { width: 52px; height: 52px; border-radius: 14px; box-shadow: 0 0 0 1px var(--line2), 0 6px 18px rgb(0 0 0 / .4); background: var(--line); }
+  .lm-title { font-weight: 700; font-size: 16px; }
+  .lm-sub { color: var(--muted); font-size: 13px; }
+  .lm-sub a { color: var(--accent); text-decoration: none; }
+  .lm-x { margin-left: auto; align-self: flex-start; padding: 4px 9px; }
+  .lm label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+  .lm input, .lm textarea, .lm select { background: var(--bg); color: var(--text); border: 1px solid var(--line2); border-radius: 10px; padding: 9px 11px; font: inherit; font-size: 14px; resize: vertical; transition: border-color .15s, box-shadow .15s; }
+  .lm input:focus, .lm textarea:focus, .lm select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgb(142 162 255 / .16); }
+  .lm-ok { color: var(--new); }
+  .lm-warn { color: var(--warn); }
+  .lm-wallet-actions { display: flex; gap: 6px; flex: none; }
+  .lm-wallet { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .lm-wallet button { padding: 5px 10px; }
+  .lm-fee { font-size: 12px; color: var(--muted); }
+  .lm-go { background: linear-gradient(135deg, var(--accent), var(--accent2)); border-color: transparent; color: #0b0d18; font-weight: 700; font-size: 14px; padding: 10px; }
+  .lm-go:hover { filter: brightness(1.1); border-color: transparent; }
+  .lm-go:disabled { opacity: .55; cursor: progress; }
+  .lm-log { font-size: 13px; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+  .lm-log .err { color: var(--err); }
+  .lm-log .ok { color: var(--new); }
+  .lm-log a { color: var(--accent); }
+  .lm-log code { font-size: 12px; }
+  .empty { padding: 40px 16px; font-size: 13.5px; }
+
+  @media (max-width: 860px) {
+    body { height: auto; }
+    .columns { grid-template-columns: 1fr; }
+    .stage { grid-template-columns: 1fr; padding: 12px 12px 16px; }
+    .stage > .agent-panel { order: -1; }
+    .list { overflow: visible; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .colhead { padding: 14px 16px 10px; }
+    .toolbar { padding: 12px 12px 0; }
+    .toolbar .toggles { margin-left: 0; }
+    .search { flex: 1 1 100%; }
+
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><span class="brand-mark">S</span>Agent Sony</a>
+  <nav>
+    <a href="/" class="active">Monitor</a>
+    <a href="/claim">Claim fee</a>
+    <a href="/wallets">Cek wallet</a>
+    <a href="/tokens">Token saya</a>
+  </nav>
+  <div class="actions">
+    <button id="refreshTimer" class="rtimer" hidden></button>
+    <button id="sellAllBtn" class="sell">💸 Sell all</button>
+    <div class="wallet">
+      <button id="walletBtn">👛 Memuat wallet…</button>
+      <div class="wallet-menu" id="walletMenu" hidden>
+        <div class="wallet-label">Wallet web (dipegang server)</div>
+        <div class="wallet-addr" id="walletAddr"></div>
+        <button data-wallet="copy">📋 Salin alamat (untuk isi saldo)</button>
+        <button data-wallet="change">🔁 Change wallet</button>
+        <button data-wallet="all">🗂️ Cek semua wallet</button>
+        <button data-wallet="export" class="danger">🔑 Tampilkan private key</button>
+        <div class="wallet-key" id="walletKey" hidden></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="statusline"><span class="dot" id="dot"></span><span id="statusText">Menghubungkan…</span></div>
+  <label class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="search" type="search" placeholder="Cari nama / username…" autocomplete="off">
+  </label>
+  <div class="toggles">
+    <button id="filterBtn" hidden title="Tampilkan hanya akun yang umurnya masih baru">✨ Hanya akun baru</button>
+    <button id="notifBtn" title="Notifikasi browser saat ada follower baru">🔔 Notifikasi</button>
+    <button id="soundBtn" title="Bunyi saat ada follower baru">🔊 Suara</button>
+    <button id="checkBtn" title="Cek follower sekarang tanpa menunggu jadwal">↻ Cek sekarang</button>
+  </div>
+</div>
+
+<div class="stage">
+  <main class="columns" id="columns"></main>
+  <aside class="col agent-panel" id="agentPanel"></aside>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let events = [];
+let status = {};
+let onlyNewAccounts = localStorage.getItem('onlyNew') === '1';
+let sound = localStorage.getItem('sound') !== '0';
+const freshIds = new Set();
+
+const fmt = new Intl.NumberFormat('id-ID');
+const ageDays = (iso) => iso ? (Date.now() - new Date(iso)) / 864e5 : Infinity;
+const isNewAccount = (e) => ageDays(e.createdAt) <= (status.newAccountDays || 30);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LAUNCH_ON = { enter_elysium: 'Montra', ponsdotfamily: 'Pons', elysium_bio: 'Montra', robinhood_bio: 'Pons', bnb_bio: 'Flap' };
+// Kolom-kolom di dashboard: satu per akun yang dipantau, plus hasil scan bio kalau aktif.
+// Monitor fokus ke agent: hanya kolom hasil scan bio (kandidat agent). Kolom follower Elysium/Pons tidak ditampilkan.
+const columnsOf = () => (status.bio ? [{ ...status.bio, username: status.bio.target, isBio: true }] : []);
+const tickerOf = (bio) => (String(bio || '').match(/\$([A-Za-z][A-Za-z0-9]{0,15})(?![A-Za-z0-9])/) || [])[1]?.toUpperCase() || '';
+window.sniptwit = { getEvent: (target, id) => events.find((e) => e.target === target && e.id === id) };
+// Status agent per kandidat (diisi agent.js): sudah di-launch / sudah posting CA / tanpa website
+const markBadge = (e) => {
+  const m = window.sniptwitAgent?.marks?.[e.id];
+  if (m === 'launched') return '<span class="mark launched">✅ SUDAH LAUNCH</span>';
+  if (m === 'posted') return '<span class="mark posted">⛔ SUDAH POSTING CA</span>';
+  if (!/^https?:\/\/\S+$/i.test(String(e.website || '').trim())) return '<span class="mark nosite" title="Agent akan mencari link website di postingan akun ini">WEBSITE BUKAN DI PROFIL</span>';
+  const maxF = window.sniptwitAgent?.maxFollowers;
+  if (maxF != null && (e.followers ?? 0) > maxF) return `<span class="mark nosite">FOLLOWER &gt; ${maxF}</span>`;
+  if (!e.tweets) return '<span class="mark nosite">BELUM ADA POST</span>';
+  return '';
+};
+const colId = (username) => 'col-' + username.toLowerCase().replace(/[^a-z0-9_]/g, '');
+
+const relTime = (iso) => {
+  const s = Math.round((Date.now() - new Date(iso)) / 1000);
+  if (s < 60) return `${s} dtk lalu`;
+  if (s < 3600) return `${Math.floor(s / 60)} mnt lalu`;
+  if (s < 86400) return `${Math.floor(s / 3600)} jam lalu`;
+  return new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+};
+const accountAge = (iso) => {
+  if (!iso) return 'umur akun ?';
+  const d = Math.floor(ageDays(iso));
+  if (d < 1) return 'akun dibuat hari ini';
+  if (d < 60) return `akun umur ${d} hari`;
+  if (d < 730) return `akun umur ${Math.floor(d / 30)} bulan`;
+  return `akun umur ${Math.floor(d / 365)} tahun`;
+};
+
+// Kolom dibuat sekali per akun; isinya diperbarui terpisah supaya scroll tiap kolom tidak loncat.
+const bioColumnHtml = (b) => `
+    <section class="col" id="${colId(b.username)}">
+      <div class="colhead">
+        <div class="who">
+          <div>
+            <div class="n">🎯 Kandidat agent</div>
+            <div class="kw">Akun baru, bio berisi salah satu kata ini:</div>
+            <div class="kw-box">
+              <div class="kw-chips" data-f="kwchips"></div>
+              <form class="kw-add" data-kw-add>
+                <input data-kw-input maxlength="50" placeholder="Tambah kata di bio, mis. memecoin" aria-label="Kata kunci bio baru" autocomplete="off">
+                <button type="submit">＋ Tambah</button>
+              </form>
+              <span class="kw-msg" data-f="kwmsg" hidden></span>
+            </div>
+            <span class="sub" data-f="scan">Belum di-scan</span>
+          </div>
+          <span class="live" data-f="live"><span class="dot"></span>SCAN</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="k">Ditemukan</div><div class="v" data-f="new">0</div></div>
+          <div class="stat"><div class="k">Hari ini</div><div class="v" data-f="today">0</div></div>
+        </div>
+        <div class="la-row">
+          <button class="launch-all" data-launch-all>🚀 Launch all</button>
+          <button class="la-order" data-la-order title="Ganti urutan antrean Launch all">⇅ Terlama dulu</button>
+          <span class="la-info" data-la-info></span>
+        </div>
+        <div class="la-prog" data-la-prog hidden><div class="la-fill" data-la-fill></div></div>
+        <div class="error" data-f="error" hidden></div>
+      </div>
+      <div class="list" data-f="list"></div>
+    </section>`;
+
+function ensureColumns() {
+  const cols = columnsOf();
+  const wanted = cols.map((t) => colId(t.username)).join(',');
+  if ($('columns').dataset.cols === wanted) return;
+  $('columns').dataset.cols = wanted;
+  $('columns').style.gridTemplateColumns = window.matchMedia('(max-width: 860px)').matches ? '' : `repeat(${cols.length}, 1fr)`;
+  $('columns').innerHTML = cols.map((t) => t.isBio ? bioColumnHtml(t) : `
+    <section class="col" id="${colId(t.username)}">
+      <div class="colhead">
+        <div class="who">
+          <img data-f="avatar" alt="">
+          <div>
+            <div class="n" data-f="name">@${esc(t.username)}</div>
+            <a href="https://x.com/${esc(t.username)}" target="_blank" rel="noopener">@${esc(t.username)}</a>
+          </div>
+          <span class="live" data-f="live"><span class="dot"></span>LIVE</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="k">Total follower</div><div class="v" data-f="total">–</div></div>
+          <div class="stat"><div class="k">Follower baru</div><div class="v" data-f="new">0</div></div>
+          <div class="stat"><div class="k">Akun baru</div><div class="v" data-f="freshacc">0</div></div>
+          <div class="stat"><div class="k">Hari ini</div><div class="v" data-f="today">0</div></div>
+        </div>
+        <div class="error" data-f="error" hidden></div>
+      </div>
+      <div class="list" data-f="list"></div>
+    </section>`).join('');
+}
+
+const field = (col, f) => col.querySelector(`[data-f="${f}"]`);
+
+// Kata kunci bio kandidat agent: chip ✕ untuk hapus, form untuk tambah. Disimpan server per chain agent.
+let kwBusy = false;
+function renderKeywords(col, keywords) {
+  const box = field(col, 'kwchips');
+  const html = keywords.map((k) => `<span class="kw-chip">${esc(k)}<button type="button" data-kw-del="${esc(k)}" ${keywords.length < 2 || kwBusy ? 'disabled' : ''}
+    title="${keywords.length < 2 ? 'Minimal harus ada satu kata kunci' : `Hapus "${esc(k)}"`}" aria-label="Hapus ${esc(k)}">✕</button></span>`).join('');
+  if (box.innerHTML !== html) box.innerHTML = html;
+}
+const kwMessage = (col, text, isErr = false) => {
+  const el = field(col, 'kwmsg');
+  el.hidden = !text;
+  el.textContent = text;
+  el.className = `kw-msg${isErr ? ' err' : ''}`;
+};
+async function saveKeywords(col, keywords, done) {
+  if (kwBusy) return;
+  kwBusy = true;
+  col.querySelectorAll('[data-kw-add] button, [data-kw-del]').forEach((b) => { b.disabled = true; });
+  try {
+    const res = await fetch('/api/agent/keywords', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-sniptwit': '1' }, body: JSON.stringify({ keywords }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+    status.bio = { ...status.bio, ...body };
+    kwMessage(col, `✓ ${done}. Scan ulang dimulai.`);
+  } catch (err) {
+    kwMessage(col, `Gagal menyimpan: ${err.message}`, true);
+  } finally {
+    kwBusy = false;
+    col.querySelectorAll('[data-kw-add] button').forEach((b) => { b.disabled = false; });
+    renderKeywords(col, status.bio?.keywords || []);
+  }
+}
+document.addEventListener('submit', (ev) => {
+  const form = ev.target.closest('[data-kw-add]');
+  if (!form) return;
+  ev.preventDefault();
+  const col = form.closest('.col');
+  const input = form.querySelector('[data-kw-input]');
+  const word = input.value.trim().replace(/^@/, '').toLowerCase();
+  if (!word) return;
+  const current = status.bio?.keywords || [];
+  if (current.includes(word)) return kwMessage(col, `"${word}" sudah ada.`, true);
+  input.value = '';
+  saveKeywords(col, [...current, word], `"${word}" ditambahkan`);
+});
+document.addEventListener('click', (ev) => {
+  const del = ev.target.closest('[data-kw-del]');
+  if (!del || del.disabled) return;
+  const word = del.dataset.kwDel;
+  saveKeywords(del.closest('.col'), (status.bio?.keywords || []).filter((k) => k !== word), `"${word}" dihapus`);
+});
+
+function renderColumnHead(t) {
+  const col = $(colId(t.username));
+  if (!col) return;
+  if (t.isBio) {
+    renderKeywords(col, t.keywords || []);
+    field(col, 'scan').textContent = t.scanning ? 'Sedang scan…'
+      : t.lastScan ? `Scan terakhir ${new Date(t.lastScan).toLocaleTimeString('id-ID')}${t.nextScan ? ` · berikutnya ${new Date(t.nextScan).toLocaleTimeString('id-ID')}` : ''}`
+      : 'Belum di-scan';
+  } else {
+    if (t.avatar) field(col, 'avatar').src = t.avatar;
+    if (t.name) field(col, 'name').textContent = t.name;
+    if (t.totalFollowers != null) field(col, 'total').textContent = fmt.format(t.totalFollowers);
+  }
+  field(col, 'error').hidden = !t.error;
+  field(col, 'error').textContent = t.error || '';
+  field(col, 'live').className = 'live' + (t.error ? ' err' : '');
+  field(col, 'live').lastChild.textContent = t.error ? 'ERROR' : t.isBio ? 'SCAN' : 'LIVE';
+}
+
+function renderColumnList(t) {
+  const col = $(colId(t.username));
+  if (!col) return;
+  const q = $('search').value.trim().toLowerCase();
+  const mine = events.filter((e) => e.target === t.username);
+  const today = new Date().toDateString();
+  field(col, 'new').textContent = fmt.format(mine.length);
+  if (!t.isBio) field(col, 'freshacc').textContent = fmt.format(mine.filter(isNewAccount).length);
+  field(col, 'today').textContent = fmt.format(mine.filter((e) => new Date(e.detectedAt).toDateString() === today).length);
+
+  const shown = mine.filter((e) =>
+    (!onlyNewAccounts || isNewAccount(e)) &&
+    (!q || e.username.toLowerCase().includes(q) || e.name.toLowerCase().includes(q)));
+
+  field(col, 'list').innerHTML = shown.length ? shown.map((e) => `
+    <div class="card ${freshIds.has(e.id + e.target) ? 'fresh' : ''} ${window.sniptwitAgent?.current === e.id ? 'current' : ''}">
+      <img src="${esc(e.avatar)}" alt="" loading="lazy">
+      <div class="body">
+        <div class="top">
+          <span class="name">${esc(e.name)}</span>
+          <a href="https://x.com/${esc(e.username)}" target="_blank" rel="noopener">@${esc(e.username)}</a>
+          ${isNewAccount(e) ? '<span class="badge">AKUN BARU</span>' : ''}
+          ${t.isBio ? markBadge(e) : ''}
+          <span class="when" title="${esc(e.detectedAt)}">${relTime(e.detectedAt)}</span>
+        </div>
+        ${e.description ? `<div class="desc">${esc(e.description)}</div>` : ''}
+        <div class="meta">
+          <span>${accountAge(e.createdAt)}</span>
+          <span>${fmt.format(e.followers)} follower</span>
+          <span>${fmt.format(e.following)} following</span>
+          <span>${fmt.format(e.tweets)} post</span>
+          ${e.location ? `<span>📍 ${esc(e.location)}</span>` : ''}
+        </div>
+        ${LAUNCH_ON[e.target] ? `<div class="foot">
+          ${tickerOf(e.description) ? `<span class="ticker">$${esc(tickerOf(e.description))}</span>` : ''}
+          <div class="btns">
+            ${t.isBio ? `<button class="agent-launch-btn" data-agent-launch="${esc(e.id)}" title="Serahkan akun ini ke agent: cek website, follower, postingan & 0x/CA → launch → sell → rotasi wallet">🤖 Launch by agent</button>` : ''}
+            <button class="launch-btn" data-launch="${esc(e.id)}" data-target="${esc(e.target)}">🚀 Launch &amp; Buy · ${LAUNCH_ON[e.target]}</button>
+          </div>
+        </div>` : ''}
+      </div>
+    </div>`).join('') : `<div class="empty">${mine.length
+      ? 'Tidak ada yang cocok dengan filter.'
+      : t.isBio
+        ? `Belum ketemu akun baru (umur ≤ ${status.newAccountDays || 30} hari) dengan bio seperti itu.<br>Hasil scan berikutnya akan muncul di sini otomatis.`
+        : 'Belum ada follower baru sejak pemantauan dimulai.<br>Yang follow setelah ini akan muncul di sini otomatis.'}</div>`;
+}
+
+function render() {
+  ensureColumns();
+  columnsOf().forEach((t) => { renderColumnHead(t); renderColumnList(t); });
+  $('filterBtn').classList.toggle('on', onlyNewAccounts);
+}
+
+function renderStatus() {
+  ensureColumns();
+  columnsOf().forEach(renderColumnHead);
+  const hasError = columnsOf().some((t) => t.error);
+  $('dot').className = 'dot' + (status.checking ? ' busy' : hasError ? ' err' : '');
+  const bio = status.bio || {};
+  const last = bio.lastScan ? `Scan bio terakhir ${new Date(bio.lastScan).toLocaleTimeString('id-ID')}` : 'Belum di-scan';
+  const next = bio.nextScan ? ` · berikutnya ${new Date(bio.nextScan).toLocaleTimeString('id-ID')}` : '';
+  $('dot').className = 'dot' + (bio.scanning ? ' busy' : bio.error ? ' err' : '');
+  $('statusText').textContent = bio.scanning ? 'Sedang scan bio…' : last + next;
+}
+
+function beep() {
+  if (!sound) return;
+  try {
+    const ctx = new AudioContext();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 880; g.gain.setValueAtTime(.15, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .4);
+    o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .4);
+  } catch {}
+}
+
+function notify(list) {
+  // Suara hanya untuk follower yang akunnya baru dibuat; follower biasa cukup notifikasi & judul tab.
+  if (list.some(isNewAccount)) beep();
+  document.title = `(${list.length}) Kandidat baru · Agent Sony`;
+  if (window.Notification?.permission !== 'granted') return;
+  const first = list[0];
+  const body = list.length === 1
+    ? `${first.name} (@${first.username})${isNewAccount(first) ? ' · akun baru' : ''}`
+    : `@${first.username} dan ${list.length - 1} lainnya`;
+  const title = first.target === status.bio?.target ? 'Akun baru, bio cocok' : `Follower baru @${first.target}`;
+  const n = new Notification(title, { body, icon: first.avatar });
+  n.onclick = () => { window.focus(); n.close(); };
+}
+
+async function syncFollowers({ notifyNew = true } = {}) {
+  try {
+    const res = await fetch('/api/followers');
+    if (!res.ok) return;
+    const data = await res.json();
+    const seen = new Set(events.map((e) => e.id + e.target));
+    const added = data.events.filter((e) => !seen.has(e.id + e.target));
+    events = data.events;
+    status = data.status;
+    renderStatus();
+    if (added.length) {
+      added.forEach((e) => freshIds.add(e.id + e.target));
+      const targets = new Set(added.map((e) => e.target));
+      columnsOf().filter((t) => targets.has(t.username)).forEach(renderColumnList);
+      if (notifyNew) notify(added);
+    }
+  } catch {}
+}
+
+async function init() {
+  await syncFollowers({ notifyNew: false });
+  render();
+
+  const es = new EventSource('/api/stream');
+  let sseDropped = false;
+  es.onopen = () => {
+    if (sseDropped) {
+      sseDropped = false;
+      syncFollowers();
+    }
+  };
+  es.addEventListener('status', (m) => { status = JSON.parse(m.data); renderStatus(); window.dispatchEvent(new CustomEvent('sniptwit:status', { detail: status })); });
+  es.addEventListener('agent', (m) => window.dispatchEvent(new CustomEvent('sniptwit:agent', { detail: JSON.parse(m.data) })));
+  es.addEventListener('agent_log', (m) => window.dispatchEvent(new CustomEvent('sniptwit:agent_log', { detail: JSON.parse(m.data) })));
+  es.addEventListener('followers', (m) => {
+    const list = JSON.parse(m.data);
+    const seen = new Set(events.map((e) => e.id + e.target));
+    const added = list.filter((e) => !seen.has(e.id + e.target));
+    if (!added.length) return;
+    added.forEach((e) => freshIds.add(e.id + e.target));
+    events = [...added, ...events];
+    const targets = new Set(added.map((e) => e.target));
+    columnsOf().filter((t) => targets.has(t.username)).forEach(renderColumnList);
+    notify(added);
+  });
+  es.onerror = () => { sseDropped = true; $('dot').className = 'dot err'; $('statusText').textContent = 'Koneksi ke server terputus, mencoba lagi…'; };
+}
+
+$('checkBtn').onclick = () => fetch('/api/check', { method: 'POST' });
+$('search').oninput = render;
+$('filterBtn').onclick = () => { onlyNewAccounts = !onlyNewAccounts; localStorage.setItem('onlyNew', onlyNewAccounts ? '1' : '0'); render(); };
+const syncSoundBtn = () => { $('soundBtn').classList.toggle('on', sound); $('soundBtn').textContent = sound ? '🔊 Suara' : '🔇 Suara'; };
+$('soundBtn').onclick = () => { sound = !sound; localStorage.setItem('sound', sound ? '1' : '0'); syncSoundBtn(); };
+const syncNotifBtn = () => $('notifBtn').classList.toggle('on', window.Notification?.permission === 'granted');
+$('notifBtn').onclick = async () => { await Notification.requestPermission(); syncNotifBtn(); };
+window.addEventListener('focus', () => { document.title = 'Agent Sony · Monitor'; syncFollowers(); });
+window.matchMedia('(max-width: 860px)').addEventListener('change', () => { $('columns').dataset.cols = ''; render(); });
+setInterval(() => { render(); if (!document.hidden) syncFollowers(); }, 30000);
+syncSoundBtn(); syncNotifBtn();
+init();
+</script>
+<script type="module" src="/launch.js"></script>
+<script type="module" src="/sell.js"></script>
+<script type="module" src="/agent.js"></script>
+<script type="module" src="/refresh-timer.js"></script>
+<script type="module" src="/chain-volume.js"></script>
+</body>
+</html>

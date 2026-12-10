@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Sony · Claim fee</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/base.css">
+<style>
+
+
+
+  .intro { padding: 18px 24px 0; color: var(--muted); font-size: 13.5px; max-width: 1100px; }
+  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 20px 40px; }
+  .col { background: var(--panel2); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .colhead { padding: 16px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: linear-gradient(180deg, rgb(255 255 255 / .06), transparent); }
+  .colhead h2 { margin: 0; font-size: 16px; }
+  .colhead .sub { color: var(--muted); font-size: 12.5px; }
+  .total { margin-left: auto; text-align: right; }
+  .total .k { color: var(--muted); font-size: 11.5px; }
+  .total .v { font-size: 22px; font-weight: 800; color: var(--new); text-shadow: 0 0 24px rgb(61 220 151 / .45); font-variant-numeric: tabular-nums; }
+  .all { background: linear-gradient(135deg, var(--new), #2ec4b6); color: #06120d; border-color: transparent; font-weight: 700; padding: 8px 14px; }
+  .all:hover:not(:disabled) { filter: brightness(1.1); border-color: transparent; }
+
+  .section-title { padding: 12px 18px 0; font-size: 12px; font-weight: 700; letter-spacing: .05em; color: var(--muted); text-transform: uppercase; }
+  .list { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .row { display: flex; align-items: center; gap: 12px; background: rgb(255 255 255 / .045); border: 1px solid var(--line); border-radius: 14px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .05); padding: 10px 12px; transition: border-color .15s, background .15s; }
+  .row:hover { border-color: var(--line2); background: rgb(255 255 255 / .07); }
+  .row img, .row .ph { width: 40px; height: 40px; border-radius: 12px; flex: none; background: var(--raise); box-shadow: 0 0 0 1px var(--line2); object-fit: cover; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--muted); }
+  .row .info { min-width: 0; flex: 1; font-size: 12.5px; }
+  .row .name { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+  .row .sym { color: var(--warn); font-size: 12px; }
+  .row .amt { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .row .amt .muted { font-weight: 400; font-size: 11.5px; }
+  .claim { background: rgb(61 220 151 / .14); border-color: rgb(61 220 151 / .45); color: var(--new); font-weight: 700; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  .warn { color: var(--warn); font-size: 12px; }
+  .empty { color: var(--muted); text-align: center; padding: 28px 14px; border: 1px dashed var(--line); border-radius: 11px; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .empty.err { color: var(--err); }
+  .log { padding: 0 18px 16px; font-size: 13px; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+  .log .ok { color: var(--new); }
+  .log .err { color: var(--err); }
+
+  .bridge-col { grid-column: 1 / -1; }
+  .bridge-hop { padding: 0 18px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .bridge-actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 18px 14px; }
+  .bridge-actions button { flex: 1 1 220px; flex-direction: column; gap: 3px; font-weight: 700; padding: 12px; line-height: 1.35; }
+  .bridge-actions button .muted { font-weight: 400; font-size: 12px; color: #0b0d12b3; }
+  .change { background: rgb(255 190 92 / .1); border-color: rgb(255 190 92 / .45); color: var(--warn); font-weight: 600; }
+  .mg-backdrop { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; padding: 16px; z-index: 50; }
+  .mg-backdrop[hidden] { display: none; }
+  .mg { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .mg-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .mg-title { font-weight: 700; font-size: 17px; }
+  .mg-from { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .mg label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+  .mg #mgTo { background: var(--bg); color: var(--text); border: 1px solid var(--line2); border-radius: 11px; padding: 10px 11px; font: 14px var(--mono); }
+  .mg #mgTo:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgb(142 162 255 / .16); }
+  .mg-plan, .mg-steps { margin: 0; padding-left: 20px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+  .mg-steps:empty { display: none; }
+  .mg-steps .ok { color: var(--new); }
+  .mg-steps .err { color: var(--err); }
+  .mg .mg-sure { flex-direction: row; align-items: flex-start; gap: 8px; color: var(--text); font-size: 13px; }
+  .mg-sure input { margin-top: 3px; }
+
+  @media (max-width: 860px) {
+    .columns { grid-template-columns: 1fr; padding: 12px 12px 32px; }
+    .intro { padding: 14px 16px 0; }
+    .row { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><span class="brand-mark">S</span>Agent Sony</a>
+  <nav>
+    <a href="/">Monitor</a>
+    <a href="/claim" class="active">Claim fee</a>
+    <a href="/wallets">Cek wallet</a>
+    <a href="/tokens">Token saya</a>
+  </nav>
+  <div class="actions">
+    <button id="changeWallet" class="change" disabled>🔁 Change wallet</button>
+    <button id="reload">↻ Muat ulang</button>
+    <button id="refreshTimer" class="rtimer" hidden></button>
+    <button id="sellAllBtn" class="sell">💸 Sell all</button>
+    <div class="wallet">
+      <button id="walletBtn">👛 Memuat wallet…</button>
+      <div class="wallet-menu" id="walletMenu" hidden>
+        <div class="wallet-label">Wallet web (dipegang server)</div>
+        <div class="wallet-addr" id="walletAddr"></div>
+        <button data-wallet="copy">📋 Salin alamat (untuk isi saldo)</button>
+        <button data-wallet="change">🔁 Change wallet</button>
+        <button data-wallet="all">🗂️ Cek semua wallet</button>
+        <button data-wallet="export" class="danger">🔑 Tampilkan private key</button>
+        <div class="wallet-key" id="walletKey" hidden></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<p class="intro">Fee creator dari token yang diluncurkan wallet web. Semua claim ditandatangani otomatis oleh server, tanpa popup. Montra: fee dikumpulkan per token dan bisa langsung di-claim. Pons: fee yang masih di bonding curve di-sweep sendiri oleh server ke escrow saat claim (tidak perlu menunggu sweep otomatis Pons), lalu escrow langsung di-claim. Flap: tax otomatis dikirim Flap ke wallet yang launch sebagai BNB; tax yang masih tertahan bisa dikirim sekarang dengan Claim.</p>
+
+<main class="columns">
+  <section class="col" id="montraCol">
+    <div class="colhead">
+      <div><h2>Montra</h2><div class="sub">Elysium · fee dalam HYPE</div></div>
+      <div class="total"><div class="k">Bisa di-claim</div><div class="v" id="montraTotal">–</div></div>
+      <button class="all" id="montraAll" disabled>Claim semua</button>
+    </div>
+    <div class="list" id="montraList"></div>
+    <div class="log" id="montraLog"></div>
+  </section>
+
+  <section class="col" id="ponsCol">
+    <div class="colhead">
+      <div><h2>Pons</h2><div class="sub">Robinhood Chain · fee dalam ETH</div></div>
+      <div class="total"><div class="k">Bisa di-claim</div><div class="v" id="ponsTotal">–</div></div>
+      <button class="all" id="ponsAll" disabled>Claim semua</button>
+    </div>
+    <div class="list" id="ponsEscrows"></div>
+    <div class="section-title">Token kamu</div>
+    <div class="list" id="ponsList"></div>
+    <div class="log" id="ponsLog"></div>
+  </section>
+
+  <section class="col" id="flapCol">
+    <div class="colhead">
+      <div><h2>Flap</h2><div class="sub">BNB Smart Chain · tax dalam BNB</div></div>
+      <div class="total"><div class="k">Tax tertahan</div><div class="v" id="flapTotal">–</div></div>
+      <button class="all" id="flapAll" disabled>Claim semua</button>
+    </div>
+    <div class="list" id="flapList"></div>
+    <div class="log" id="flapLog"></div>
+  </section>
+
+  <section class="col bridge-col">
+    <div class="colhead">
+      <div><h2>🌉 Bridge Solana</h2><div class="sub">Lewat Relay · Elysium → SOL di wallet perantara → Elysium wallet baru</div></div>
+      <div class="total"><div class="k">SOL di wallet perantara</div><div class="v" id="solBalance">–</div></div>
+    </div>
+    <div class="bridge-hop" id="solHop"></div>
+    <div class="bridge-actions">
+      <button class="all" id="toSolana" disabled>1. Elysium → Solana<br><span class="muted">Claim fee Montra, kirim semua HYPE. Wallet tidak diganti.</span></button>
+      <button class="all" id="fromSolana" disabled>2. Solana → Elysium (wallet baru)<br><span class="muted">Semua SOL jadi HYPE di wallet baru, lalu wallet baru aktif.</span></button>
+    </div>
+    <div class="log" id="bridgeLog"></div>
+  </section>
+</main>
+
+<div class="mg-backdrop" id="migrate" hidden>
+  <div class="mg" role="dialog" aria-modal="true">
+    <div class="mg-head">
+      <div>
+        <div class="mg-title">🔁 Change wallet</div>
+        <div class="muted">Web membuat wallet baru, claim semua fee, lalu membridge semua saldo secara silang ke sana lewat Relay (tanpa transfer langsung). Tanpa popup konfirmasi.</div>
+      </div>
+      <button data-mg-close aria-label="Tutup">✕</button>
+    </div>
+    <div class="mg-from">Dari: <code id="mgFrom"></code></div>
+    <div class="muted">Yang akan dilakukan otomatis:</div>
+    <ol id="mgPlan" class="mg-plan"></ol>
+    <label class="mg-sure"><input type="checkbox" id="mgSure"> Lanjutkan. Semua dana akan pindah ke wallet baru.</label>
+    <button class="all" id="mgGo" disabled>Claim &amp; pindahkan semua</button>
+    <ol id="mgSteps" class="mg-steps"></ol>
+  </div>
+</div>
+
+<script type="module" src="/claim.js"></script>
+<script type="module" src="/sell.js"></script>
+<script type="module" src="/refresh-timer.js"></script>
+</body>
+</html>

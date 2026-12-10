@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Sony · Token saya</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/base.css">
+<style>
+  .intro { padding: 18px 24px 0; color: var(--muted); font-size: 13.5px; max-width: 1100px; }
+  .wrap { padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 16px; }
+
+  .summary { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 12px; }
+  .panel { background: var(--panel2); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+  .stat { padding: 14px 18px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .stat .k { color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .stat .v { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .stat .s { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .best { flex-direction: row; align-items: center; gap: 14px; background: linear-gradient(135deg, rgb(255 190 92 / .14), rgb(255 138 198 / .08)) !important; }
+  .best img, .best .ph { width: 54px; height: 54px; border-radius: 16px; flex: none; object-fit: cover; background: var(--raise); box-shadow: 0 0 0 1px rgb(255 190 92 / .5), 0 8px 26px -6px rgb(255 190 92 / .6); }
+  .best .v { color: var(--warn); text-shadow: 0 0 22px rgb(255 190 92 / .45); }
+  .best .body { min-width: 0; }
+
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .search { position: relative; flex: 0 1 280px; min-width: 180px; }
+  .search input { width: 100%; background: rgb(255 255 255 / .06); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 1px solid var(--line2); border-radius: 11px; padding: 7px 10px; font-size: 13px; }
+  .search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgb(142 162 255 / .18); }
+  .seg { display: flex; gap: 2px; padding: 3px; background: rgb(0 0 0 / .22); border: 1px solid var(--line); border-radius: 12px; }
+  .seg button { border-color: transparent; background: transparent; box-shadow: none; padding: 5px 11px; color: var(--muted); }
+  .seg button.on { color: var(--text); background: rgb(255 255 255 / .12); box-shadow: inset 0 1px 0 rgb(255 255 255 / .14); }
+  .toolbar .meta { margin-left: auto; color: var(--muted); font-size: 12.5px; }
+
+  .list { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+  .tok { display: grid; grid-template-columns: 44px minmax(0, 1.4fr) minmax(0, 1.6fr) minmax(0, 1fr) auto; gap: 14px; align-items: center;
+    background: rgb(255 255 255 / .045); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .05);
+    transition: border-color .15s, background .15s; animation: rise .35s ease-out backwards; }
+  .tok:hover { border-color: var(--line2); background: rgb(255 255 255 / .07); }
+  .tok.top1 { border-color: rgb(255 190 92 / .55); background: linear-gradient(135deg, rgb(255 190 92 / .1), rgb(255 255 255 / .04)); }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+  .tok img, .tok .ph { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: var(--raise); box-shadow: 0 0 0 1px var(--line2); display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--muted); }
+  .tok .name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tok .sym { color: var(--warn); font-size: 12px; font-weight: 600; }
+  .tok .sub { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ath .row1 { display: flex; align-items: baseline; gap: 8px; }
+  .ath .big { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .ath .rank { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .bar { height: 5px; border-radius: 999px; background: rgb(255 255 255 / .07); overflow: hidden; margin: 5px 0 3px; }
+  .bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent2), #ff8ac6); box-shadow: 0 0 12px rgb(192 139 255 / .6); }
+  .now { font-variant-numeric: tabular-nums; font-size: 13.5px; }
+  .now .dd { font-size: 12px; font-weight: 600; }
+  .dd.down { color: var(--err); } .dd.at { color: var(--new); }
+  .links { display: flex; gap: 6px; }
+  .links a { font-size: 12px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line2); background: var(--raise); color: var(--text); white-space: nowrap; }
+  .links a:hover { text-decoration: none; background: var(--hover); }
+  .section-title { padding: 14px 18px 0; font-size: 12px; font-weight: 700; letter-spacing: .05em; color: var(--muted); text-transform: uppercase; }
+  .empty { padding: 28px 14px; font-size: 14px; }
+  .warn { color: var(--warn); font-size: 12.5px; }
+
+  @media (max-width: 960px) {
+    .summary { grid-template-columns: 1fr 1fr; }
+    .best { grid-column: 1 / -1; }
+    .tok { grid-template-columns: 44px minmax(0, 1fr) auto; }
+    .tok .ath { grid-column: 2 / -1; }
+    .tok .now { grid-column: 2; }
+    .tok .links { grid-row: 1; grid-column: 3; }
+  }
+  @media (max-width: 860px) {
+    .wrap { padding: 12px 12px 32px; }
+    .intro { padding: 14px 16px 0; }
+    .toolbar .meta { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><span class="brand-mark">S</span>Agent Sony</a>
+  <nav>
+    <a href="/">Monitor</a>
+    <a href="/claim">Claim fee</a>
+    <a href="/wallets">Cek wallet</a>
+    <a href="/tokens" class="active">Token saya</a>
+  </nav>
+  <div class="actions">
+    <button id="reload">↻ Muat ulang</button>
+    <div class="wallet">
+      <button id="walletBtn">👛 Memuat wallet…</button>
+      <div class="wallet-menu" id="walletMenu" hidden>
+        <div class="wallet-label">Wallet web (dipegang server)</div>
+        <div class="wallet-addr" id="walletAddr"></div>
+        <button data-wallet="copy">📋 Salin alamat (untuk isi saldo)</button>
+        <button data-wallet="change">🔁 Change wallet</button>
+        <button data-wallet="all">🗂️ Cek semua wallet</button>
+        <button data-wallet="export" class="danger">🔑 Tampilkan private key</button>
+        <div class="wallet-key" id="walletKey" hidden></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<p class="intro">Semua token yang pernah di-launch web ini, dari semua wallet (termasuk wallet lama). ATH market cap dihitung dari harga tertinggi di chart Montra × supply beredar, dengan kurs HYPE saat itu.</p>
+
+<div class="wrap">
+  <section class="summary" id="summary">
+    <div class="panel stat best"><div class="ph"></div><div class="body"><div class="k">🏆 ATH tertinggi</div><div class="v">–</div><div class="s">Memuat…</div></div></div>
+    <div class="panel stat"><div class="k">Token di-launch</div><div class="v">–</div><div class="s"></div></div>
+    <div class="panel stat"><div class="k">Rata-rata ATH</div><div class="v">–</div><div class="s"></div></div>
+    <div class="panel stat"><div class="k">Total mcap sekarang</div><div class="v">–</div><div class="s"></div></div>
+  </section>
+
+  <div class="toolbar">
+    <label class="search"><input id="q" type="search" placeholder="Cari nama / ticker…" autocomplete="off" aria-label="Cari token"></label>
+    <div class="seg" id="sort" role="group" aria-label="Urutkan">
+      <button data-sort="ath" class="on">ATH tertinggi</button>
+      <button data-sort="new">Terbaru</button>
+      <button data-sort="now">Mcap sekarang</button>
+    </div>
+    <div class="seg" id="unit" role="group" aria-label="Mata uang">
+      <button data-unit="usd" class="on">$ USD</button>
+      <button data-unit="hype">HYPE</button>
+    </div>
+    <span class="meta" id="meta"></span>
+  </div>
+
+  <section class="panel">
+    <div class="list" id="list"><div class="skeleton" style="height:64px"></div><div class="skeleton" style="height:64px"></div><div class="skeleton" style="height:64px"></div></div>
+    <div id="flapWrap" hidden>
+      <div class="section-title">Flap · BNB Smart Chain</div>
+      <div class="list" id="flapList"></div>
+    </div>
+    <div id="ponsWrap" hidden>
+      <div class="section-title">Pons · Robinhood Chain</div>
+      <div class="list" id="ponsList"></div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import { esc, api, storageGet, storageSet } from './wallet.js';
+
+const $ = (id) => document.getElementById(id);
+let data = null;
+let sort = storageGet('tokSort') || 'ath';
+let unit = storageGet('tokUnit') || 'usd';
+
+const usd = (v) => v == null ? '?' : v >= 1e6 ? `$${(v / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2 })}M`
+  : v >= 1e3 ? `$${(v / 1e3).toLocaleString('en-US', { maximumFractionDigits: 1 })}K` : `$${Math.round(v).toLocaleString('en-US')}`;
+const hype = (v) => v == null ? '?' : `${v.toLocaleString('id-ID', { maximumFractionDigits: v >= 100 ? 0 : 1 })} HYPE`;
+const money = (u, h) => (unit === 'usd' ? usd(u) : hype(h));
+const when = (t) => (t ? new Date(t).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '?');
+const athVal = (t) => (unit === 'usd' ? t.athMcapUsd ?? 0 : t.athMcap ?? 0);
+const nowVal = (t) => (unit === 'usd' ? t.mcapUsd ?? 0 : t.mcap ?? 0);
+
+const SORTS = {
+  ath: (a, b) => athVal(b) - athVal(a),
+  new: (a, b) => (b.launchedAt || 0) - (a.launchedAt || 0),
+  now: (a, b) => nowVal(b) - nowVal(a),
+};
+
+const img = (t, cls = '') => t.image
+  ? `<img class="${cls}" src="${esc(t.image)}" alt="" loading="lazy" data-ph="${esc((t.symbol || '?').slice(0, 3))}">`
+  : `<div class="ph">${esc((t.symbol || '?').slice(0, 3))}</div>`;
+
+function renderSummary(montra) {
+  const cards = $('summary').children;
+  if (!montra.length) return;
+  const best = [...montra].sort(SORTS.ath)[0];
+  const avg = montra.reduce((s, t) => s + athVal(t), 0) / montra.length;
+  const totalNow = montra.reduce((s, t) => s + nowVal(t), 0);
+  cards[0].innerHTML = `${img(best)}<div class="body"><div class="k">🏆 ATH tertinggi</div>
+    <div class="v">${money(best.athMcapUsd, best.athMcap)}</div>
+    <div class="s">${esc(best.name)} · $${esc(best.symbol)} · ${when(best.athAt)}</div></div>`;
+  cards[1].querySelector('.v').textContent = (montra.length + (data.tokens.length - montra.length)).toLocaleString('id-ID');
+  const count = (p) => data.tokens.filter((t) => t.platform === p).length;
+  cards[1].querySelector('.s').textContent = `${montra.length} Montra · ${count('pons')} Pons · ${count('flap')} Flap`;
+  cards[2].querySelector('.v').textContent = unit === 'usd' ? usd(avg) : hype(avg);
+  cards[2].querySelector('.s').textContent = `${montra.filter((t) => athVal(t) >= avg).length} token di atas rata-rata`;
+  cards[3].querySelector('.v').textContent = unit === 'usd' ? usd(totalNow) : hype(totalNow);
+  cards[3].querySelector('.s').textContent = 'semua token Montra';
+}
+
+function render() {
+  if (!data) return;
+  document.querySelectorAll('[data-sort]').forEach((b) => b.classList.toggle('on', b.dataset.sort === sort));
+  document.querySelectorAll('[data-unit]').forEach((b) => b.classList.toggle('on', b.dataset.unit === unit));
+  const montraAll = data.tokens.filter((t) => t.platform === 'montra');
+  renderSummary(montraAll);
+
+  const q = $('q').value.trim().toLowerCase();
+  const athRank = new Map([...montraAll].sort(SORTS.ath).map((t, i) => [t.address, i + 1]));
+  const maxAth = Math.max(1, ...montraAll.map(athVal));
+  const list = montraAll
+    .filter((t) => !q || `${t.name} ${t.symbol}`.toLowerCase().includes(q))
+    .sort(SORTS[sort]);
+
+  $('list').innerHTML = list.length ? list.map((t, i) => {
+    const dd = t.athMcap > 0 ? (t.mcap / t.athMcap - 1) * 100 : 0;
+    const rank = athRank.get(t.address);
+    return `
+    <div class="tok ${rank === 1 ? 'top1' : ''}" style="animation-delay:${Math.min(i, 20) * 25}ms">
+      ${img(t)}
+      <div style="min-width:0">
+        <div class="name">${esc(t.name)} <span class="sym">$${esc(t.symbol)}</span></div>
+        <div class="sub">di-launch ${when(t.launchedAt)} · ${(t.holders ?? 0).toLocaleString('id-ID')} holder</div>
+      </div>
+      <div class="ath">
+        <div class="row1"><span class="big">${money(t.athMcapUsd, t.athMcap)}</span><span class="rank">ATH · #${rank}${rank === 1 ? ' 🏆' : ''}</span></div>
+        <div class="bar"><i style="width:${Math.max(2, (athVal(t) / maxAth) * 100)}%"></i></div>
+        <div class="sub">tercapai ${when(t.athAt)}</div>
+      </div>
+      <div class="now">
+        <div>${money(t.mcapUsd, t.mcap)}</div>
+        <div class="dd ${dd > -0.5 ? 'at' : 'down'}">${dd > -0.5 ? 'di ATH' : `${dd.toFixed(0)}% dari ATH`}</div>
+      </div>
+      <div class="links">
+        <a href="${esc(t.url)}" target="_blank" rel="noopener">Montra ↗</a>
+        ${t.website ? `<a href="${esc(t.website)}" target="_blank" rel="noopener">Web ↗</a>` : ''}
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty">${montraAll.length ? 'Tidak ada token yang cocok.' : 'Belum ada token Montra yang di-launch web ini.'}</div>`;
+
+  const pons = data.tokens.filter((t) => t.platform === 'pons');
+  $('ponsWrap').hidden = !pons.length;
+  $('ponsList').innerHTML = pons.map((t) => `
+    <div class="tok" style="grid-template-columns: minmax(0,1fr) auto">
+      <div style="min-width:0"><div class="name" style="font-family:var(--mono);font-size:13px">${esc(t.address)}</div>
+        <div class="sub">Pons ${esc(t.version || '')} · Pons tidak punya API chart, jadi ATH tidak tersedia</div></div>
+      <div class="links"><a href="${esc(t.url)}" target="_blank" rel="noopener">Explorer ↗</a></div>
+    </div>`).join('');
+
+  const flap = data.tokens.filter((t) => t.platform === 'flap');
+  $('flapWrap').hidden = !flap.length;
+  $('flapList').innerHTML = flap.map((t) => `
+    <div class="tok" style="grid-template-columns: minmax(0,1fr) auto">
+      <div style="min-width:0"><div class="name">${esc(t.name || '')} <span class="sym">${esc(t.symbol || '')}</span></div>
+        <div class="sub" style="font-family:var(--mono)">${esc(t.address)}</div></div>
+      <div class="links"><a href="${esc(t.url)}" target="_blank" rel="noopener">Flap ↗</a></div>
+    </div>`).join('');
+
+  $('meta').textContent = `Diperbarui ${new Date(data.updatedAt).toLocaleTimeString('id-ID')}${data.failed ? ` · ${data.failed} token gagal dimuat, coba muat ulang` : ''}`;
+}
+
+async function load() {
+  $('reload').disabled = true;
+  $('meta').textContent = 'Memuat data dari Montra… (pertama kali bisa ~20 detik)';
+  try {
+    data = await api('/api/tokens/launched');
+    render();
+  } catch (err) {
+    $('list').innerHTML = `<div class="empty warn">Gagal memuat: ${esc(err.message)}</div>`;
+    $('meta').textContent = '';
+  }
+  $('reload').disabled = false;
+}
+
+// gambar token yang gagal dimuat diganti kotak berisi ticker
+document.addEventListener('error', (ev) => {
+  const el = ev.target;
+  if (!(el instanceof HTMLImageElement) || el.dataset.ph === undefined) return;
+  const ph = document.createElement('div');
+  ph.className = 'ph';
+  ph.textContent = el.dataset.ph;
+  el.replaceWith(ph);
+}, true);
+
+$('q').addEventListener('input', render);
+$('sort').addEventListener('click', (ev) => { const b = ev.target.closest('[data-sort]'); if (b) { sort = b.dataset.sort; storageSet('tokSort', sort); render(); } });
+$('unit').addEventListener('click', (ev) => { const b = ev.target.closest('[data-unit]'); if (b) { unit = b.dataset.unit; storageSet('tokUnit', unit); render(); } });
+$('reload').onclick = load;
+load();
+</script>
+</body>
+</html>
